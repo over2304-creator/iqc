@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>수입검사</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1626">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="수입검사">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0e1626;--card:#15203a;--line:#23314f;--line2:#1c2a45;--fg:#e2e8f0;--mu:#a3b1c6;--fa:#7686a0;--dim:#3a4a66;
+--ok:#34d399;--err:#f87171;--hot:#fcd34d;--acc:#60a5fa;--chip:#3b82f6;--head:#1b2846;--alt:#121c33;--sel:#2a4270;--ng:#f0abfc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px}
+.mono{font-family:Consolas,"SF Mono",Menlo,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.title{font-weight:700;font-size:17px}
+.stamp{color:var(--fa);font-size:12px}
+.rf{margin-left:auto;color:var(--mu);font-size:20px;padding:2px 8px;cursor:pointer}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);color:var(--mu);border-radius:14px;padding:3px 12px;font-size:13px}
+.chip.on{background:var(--chip);border-color:var(--chip);color:#fff;font-weight:700}
+main{padding:10px 12px 80px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kpi .l{color:var(--mu);font-size:12px}
+.kpi .v{font-size:28px;line-height:1.2}
+.kpi .s{font-size:11px;color:var(--fa)}
+.up{color:#f87171}.down{color:#60a5fa}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
+.box h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:baseline}
+.box h3 small{color:var(--fa);font-weight:400;font-size:11px}
+.row{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
+.mu{color:var(--mu)}.fa{color:var(--fa)}.ok{color:var(--ok)}.hot{color:var(--hot)}.err{color:var(--err)}.acc{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mu);font-weight:400;background:var(--head);padding:5px 4px;text-align:right;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line2)}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px}
+.heat div{padding:5px 0;border-radius:4px}
+.alert{background:#3b1219;border:1px solid #7f1d1d;color:#fca5a5;border-radius:8px;padding:8px 10px;margin-top:10px;font-size:13px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-top:8px;cursor:pointer}
+.item .h{display:flex;gap:6px;align-items:center;font-size:12px}
+.item .d{font-size:14px;margin:3px 0 2px;font-weight:700}
+.item .c{font-size:12px;color:var(--ng)}
+.tag{display:inline-block;border-radius:4px;padding:0 5px;font-size:11px;border:1px solid}
+.t-urg{color:#fca5a5;background:#3b1219;border-color:#7f1d1d}.t-del{color:#fcd34d;background:#2e2108;border-color:#78350f}
+.t-wait{color:#7dd3fc;background:#0b2238;border-color:#075985}.t-x{color:#a5b4fc;background:#171a3d;border-color:#3730a3}
+.t-ng{color:#f0abfc;background:#2a1233;border-color:#86198f}.t-new{color:#fdba74;background:#2d1a0b;border-color:#9a3412}
+.search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:9px 11px;font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b1220;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:12px 0;color:var(--fa);font-size:13px;text-decoration:none}
+nav a.on{color:var(--fg);font-weight:700;border-top:2px solid var(--acc)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;display:none}
+.sheet .in{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow-y:auto;background:var(--bg);border-top:1px solid var(--line);
+ border-radius:14px 14px 0 0;padding:14px 14px 40px}
+.sheet h2{font-size:16px;margin:0 0 4px}
+.sec{color:var(--acc);font-weight:700;margin:14px 0 6px;font-size:14px}
+.f{margin:6px 0}.f b{font-size:14px}.f .s{color:var(--mu);font-size:12px;margin-left:14px}
+.c-외관{color:#93c5fd}.c-치수{color:#fcd34d}.c-소재{color:#fca5a5}.c-서류{color:#f0abfc}.c-표시{color:#fdba74}.c-수량{color:#86efac}.c-기타{color:var(--mu)}
+.h1{border-bottom:1px solid var(--line2);padding:6px 0}
+.h1 .n{color:var(--mu);font-size:12px;margin-top:2px;white-space:pre-wrap}
+.close{float:right;color:var(--mu);font-size:22px;padding:0 6px}
+.bar{height:6px;background:var(--line2);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.empty{color:var(--fa);text-align:center;padding:30px 0}
+
+.lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.lock h1{font-size:20px;margin:0 0 6px}.lock p{color:var(--mu);font-size:13px;margin:4px 0 18px}
+.dots{display:flex;gap:14px;margin-bottom:22px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--mu)}.dots i.on{background:var(--acc);border-color:var(--acc)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.pad b{height:64px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:400;cursor:pointer;user-select:none}
+.pad b:active{background:var(--sel)}
+.msg{color:var(--err);height:18px;font-size:13px;margin-bottom:6px}
+.lk{color:var(--fa);font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><span class="dot" id="dot"></span><span class="title">수입검사</span><span class="stamp mono" id="stamp"></span>
+    <span class="rf" id="rf" onclick="reload()">↻</span></div>
+  <div class="chips" id="cats"></div>
+</header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div class="lock" id="lock"><h1 id="lockT">수입검사</h1><p id="lockP"></p><div class="msg" id="lockM"></div>
+<div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+<div class="pad" id="pad"></div><div class="lk" id="lockF"></div></div>
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="in" id="sheetIn"></div></div>
+<script>
+var EXEC = "https://script.google.com/macros/s/AKfycbxEtBBIwi6erV3jaJba84a2So07deReQwqF5s7X88iMP7zhRJylpwEyoYAPicIxR1Ah/exec";
+var DATA = null, KEY = null;
+try { DATA = JSON.parse(localStorage.getItem("iqc_data") || "null"); KEY = localStorage.getItem("iqc_key"); } catch (e) {}
+var S = {cat: "전체", tab: "현황", q: ""};
+var TABS = ["현황", "검사 목록", "검사자", "불합격"];
+var WD = "월화수목금토일";
+
+function esc(s){return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function fmt(v){return v == null ? "-" : Number(v).toLocaleString();}
+function delta(cur, prev, lbl){
+  if (cur == null || prev == null) return '<span class="fa">' + lbl + ' -</span>';
+  var d = cur - prev;
+  if (d > 0) return '<span class="up">▲' + d + ' ' + lbl + '</span>';
+  if (d < 0) return '<span class="down">▼' + (-d) + ' ' + lbl + '</span>';
+  return '<span class="fa">= ' + lbl + '</span>';
+}
+function D(){return DATA.data[S.cat];}
+
+function render(){
+  if (!DATA) { document.getElementById("main").innerHTML = '<div class="empty">아직 받은 데이터가 없습니다.<br>회사 PC 위젯이 갱신하면 나타납니다.</div>'; return; }
+  var g = DATA.generated, gd = new Date(g.replace(" ", "T"));
+  var age = (Date.now() - gd.getTime()) / 60000;
+  document.getElementById("stamp").textContent = (gd.getMonth()+1) + "/" + gd.getDate() + "(" + WD[(gd.getDay()+6)%7] + ") " + g.slice(11,16) + " 기준";
+  document.getElementById("dot").style.background = age < 90 ? "var(--ok)" : "var(--hot)";
+  var c = "";
+  DATA.categories.forEach(function(x){c += '<span class="chip' + (x === S.cat ? ' on' : '') + '" onclick="setCat(\'' + x + '\')">' + esc(x) + '</span>';});
+  document.getElementById("cats").innerHTML = c;
+  var n = "";
+  TABS.forEach(function(t){n += '<a class="' + (t === S.tab ? 'on' : '') + '" onclick="setTab(\'' + t + '\')">' + t + '</a>';});
+  document.getElementById("nav").innerHTML = n;
+  var h = {"현황": tabToday, "검사 목록": tabList, "검사자": tabPeople, "불합격": tabNg}[S.tab]();
+  document.getElementById("main").innerHTML = h;
+  if (S.tab === "검사 목록") {
+    var el = document.getElementById("q");
+    if (el) { el.value = S.q; el.oninput = function(){ S.q = el.value; drawList(); }; drawList(); }
+  }
+}
+function setCat(c){S.cat = c; render();}
+function setTab(t){S.tab = t; render(); window.scrollTo(0,0);}
+
+function kpis(){
+  var k = D().kpi;
+  return '<div class="kpis">' +
+    '<div class="kpi"><div class="l">긴급</div><div class="v mono ' + ((k.urgent||0) > 0 ? 'err' : '') + '">' + fmt(k.urgent) + '</div><div class="s">' + delta(k.urgent, k.urgent_prev, "어제") + '</div></div>' +
+    '<div class="kpi"><div class="l">지연 5일+</div><div class="v mono ' + (k.delay > 0 ? 'hot' : '') + '">' + fmt(k.delay) + '</div><div class="s">' + delta(k.delay, k.delay_week, "지난주") + '</div></div>' +
+    '<div class="kpi"><div class="l">남은 검사</div><div class="v mono acc">' + fmt(k.remain_target) + '</div><div class="s">' + delta(k.remain_target, k.remain_prev, "어제 이 시각") + '</div></div>' +
+    '<div class="kpi"><div class="l">오늘 판정</div><div class="v mono">' + fmt(k.today_judged) + '</div><div class="s">' + delta(k.today_judged, k.prev_judged_same, "어제 이 시각") + '</div></div>' +
+    '</div>';
+}
+
+function tabToday(){
+  var d = D(), tm = d.team || {}, tot = d.inspectors[d.inspectors.length-1];
+  var h = kpis();
+  (d.alerts || []).forEach(function(a){ h += '<div class="alert">반복 불량 ' + esc(a.vendor) + ': 최근 7일 불합격 ' + a.n + '건 (' + esc(a.reasons) + ')</div>'; });
+  var r = tot.pace ? Math.min(1, tot.today / tot.pace) : 0;
+  h += '<div class="box"><h3>팀 오늘 페이스<small>' + (d.kpi.delay === 0 ? '<span class="ok">장기 지연 0건 ' + (tm.delay_free_days||0) + '일째</span>' : '<span class="hot">지연 ' + d.kpi.delay + '건</span>') + '</small></h3>' +
+       '<div><span class="mono acc" style="font-size:22px">' + tot.today + '</span> <span class="mu">건 / 평소 ' + (tot.pace||0).toFixed(1) + '건' + (tot.rate != null ? ' (' + tot.rate + '%)' : '') + '</span></div>' +
+       '<div class="bar"><i style="width:' + (r*100) + '%;background:' + (r >= 1 ? 'var(--ok)' : 'var(--acc)') + '"></i></div>' +
+       '<div class="row" style="margin-top:6px"><span class="mu">남은 검사 예상 공수</span><span class="mono">' + (tm.remain_mh||0) + ' MH</span></div>' +
+       (tm.clear_days != null ? '<div class="row"><span class="mu">평소 속도로</span><span class="mono">' + tm.clear_days + '일 분량</span></div>' : '') +
+       (tm.eod ? '<div class="row"><span class="mu">퇴근 전 예상</span><span>' + tm.eod.more + '건 더, 내일로 ' + tm.eod.carry + '건</span></div>' : '') +
+       (tm.forecast ? '<div class="row"><span class="mu">입고 예측</span><span>' + esc(tm.forecast.next_label) + ' 약 ' + tm.forecast.next + '건</span></div>' : '') +
+       '</div>';
+  var labs = ["당일","1일","2일","3일","4일","5일+","10일+"], a = d.aging, mx = Math.max.apply(null, [1].concat(a.slice(0,5)));
+  h += '<div class="box"><h3>남은 검사 경과일<small>근무일</small></h3><div class="heat">';
+  labs.forEach(function(l){ h += '<div class="fa">' + l + '</div>'; });
+  a.forEach(function(v, j){
+    var bg = v === 0 ? "transparent" : (j === 6 ? "#b91c1c" : j === 5 ? "#d97706" : "rgba(37,99,235," + (0.35 + 0.65*v/mx) + ")");
+    h += '<div class="mono" style="background:' + bg + ';color:' + (v ? '#fff' : 'var(--dim)') + '">' + v + '</div>';
+  });
+  h += '</div></div>';
+  var tr = d.trend, tmax = Math.max.apply(null, [5].concat(tr.map(function(t){return Math.max(t.req, t.judge);})));
+  h += '<div class="box"><h3>최근 7일 의뢰 대비 판정<small><span style="color:#60a5fa">■</span> 의뢰 <span style="color:#64748b">■</span> 판정</small></h3><div style="display:flex;align-items:flex-end;gap:6px;height:110px">';
+  tr.forEach(function(t){
+    h += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><div style="display:flex;gap:2px;align-items:flex-end;height:85px">' +
+         '<div style="width:9px;height:' + (85*t.req/tmax) + 'px;background:#60a5fa"></div><div style="width:9px;height:' + (85*t.judge/tmax) + 'px;background:#64748b"></div></div>' +
+         '<div class="fa mono" style="font-size:10px;margin-top:3px">' + t.label + '</div></div>';
+  });
+  h += '</div></div>';
+  if ((d.assign || []).length) {
+    h += '<div class="box"><h3>오늘 배분 제안<small>참고용</small></h3><table><tr><th>검사자</th><th>건수</th><th>시간</th><th style="text-align:left">구분</th></tr>';
+    d.assign.forEach(function(x){ h += '<tr><td>' + esc(x.name) + '</td><td class="mono">' + x.n + '</td><td class="mono">' + (x.min/60).toFixed(1) + 'h</td><td style="text-align:left" class="mu">' + esc(x.cats) + '</td></tr>'; });
+    h += '</table></div>';
+  }
+  return h;
+}
+
+function pend(){ return DATA.pending.filter(function(g){ return S.cat === "전체" || g.cat === S.cat; }); }
+function tabList(){
+  return '<input id="q" class="search" placeholder="품번, 품명으로 찾기">' + '<div id="list"></div>';
+}
+function drawList(){
+  var q = S.q.trim().toLowerCase();
+  var rows = pend().filter(function(g){ return !q || g.code.toLowerCase().indexOf(q) >= 0 || g.desc.toLowerCase().indexOf(q) >= 0; });
+  var h = '<div class="fa" style="margin-top:8px;font-size:12px">대기 ' + rows.length + '건, 누르면 중점검사</div>';
+  rows.forEach(function(g){
+    var i = DATA.pending.indexOf(g);
+    var st = g.urgent ? '<span class="tag t-urg">긴급</span>' : g.age >= 5 ? '<span class="tag t-del">지연</span>' : '<span class="tag t-wait">대기</span>';
+    var asg = (g.assign || {})[S.cat] || (g.assign || {})["전체"] || "";
+    var news = g.tags.filter(function(t){ return t.indexOf("처음") === 0; }).map(function(t){ return '<span class="tag t-new">' + esc(t) + '</span>'; }).join(" ");
+    h += '<div class="item" onclick="openCard(' + i + ')"><div class="h">' + st + ' <span class="mu">' + esc(g.cat) + '</span> <span class="fa mono">' + esc(g.code) + '</span>' +
+         '<span style="margin-left:auto" class="' + (g.age >= 5 ? 'hot' : 'mu') + ' mono">' + g.age + '일</span></div>' +
+         '<div class="d">' + esc(g.desc) + (g.n > 1 ? ' <span class="fa">(외 ' + (g.n-1) + ')</span>' : '') + '</div>' +
+         '<div class="h"><span class="mu">' + esc(g.vendor) + '</span>' + (asg ? '<span class="fa" style="margin-left:auto">배분 ' + esc(asg) + '</span>' : '') + '</div>' +
+         (g.card.caution || news ? '<div class="c" style="margin-top:3px">' + news + ' ' + esc(g.card.caution) + '</div>' : '') + '</div>';
+  });
+  if (!rows.length) h += '<div class="empty">남은 검사가 없습니다</div>';
+  document.getElementById("list").innerHTML = h;
+}
+function openCard(i){
+  var g = DATA.pending[i], c = g.card;
+  var h = '<span class="close" onclick="closeSheet()">✕</span><h2>' + esc(g.desc) + '</h2>' +
+    '<div class="mu" style="font-size:12px">' + esc(g.code) + '  ' + esc(g.vendor) + '  Heat ' + esc(g.heat || "-") + '</div>' +
+    '<div class="mu" style="font-size:12px">의뢰 ' + g.req + '  경과 ' + g.age + '일  수량 ' + fmt(g.qty) + '  예상 ' + g.est + '분' + (g.n > 1 ? '  분할 ' + g.n + '건' : '') + '</div>';
+  if (g.tags.length) h += '<div style="margin-top:8px">' + g.tags.map(function(t){ return '<span class="tag t-x">' + esc(t) + '</span>'; }).join(" ") + '</div>';
+  h += '<div class="sec">중점검사</div>';
+  if (c.focus.length) {
+    c.focus.forEach(function(f){
+      var ws = (f.words || []).filter(function(w){ return w !== f.cls; });
+      var p = [];
+      if (f.ng) p.push("불합격 " + f.ng);
+      if (f.ok) p.push("합격 처리했지만 기록 " + f.ok);
+      p.push("근거: " + f.scopes.join(", "));
+      if (f.last) p.push("최근 " + f.last);
+      h += '<div class="f"><b class="c-' + f.cls + '">[' + f.cls + ']</b> <b>' + esc(ws.length ? ws.join(", ") : f.cls + " 불량 (세부 사유 기록 없음)") + '</b><div class="s">' + esc(p.join("   ")) + '</div></div>';
+    });
+  } else h += '<div class="mu">이 품번, 같은 계열, 업체에서 12개월 동안 불량이나 비고 기록이 없습니다.</div>';
+  h += '<div class="sec">기본 정보</div>';
+  if (g.who) h += '<div class="mu" style="font-size:13px">주로 판정한 사람: ' + esc(g.who) + ' (' + esc(g.who_basis) + ' ' + g.who_n + '건)</div>';
+  h += '<div class="mu" style="font-size:13px">이 품번 12개월 판정 ' + c.n_code + '건, 불합격 이력 ' + c.ng_code + '건</div>';
+  if (c.n_vend) h += '<div class="mu" style="font-size:13px">업체 12개월 판정 ' + c.n_vend + '건, 불합격 ' + c.ng_vend + '건 (' + (c.ng_vend*100/c.n_vend).toFixed(1) + '%)</div>';
+  h += '<div class="sec">과거 기록 (최근순)</div>';
+  if (!c.hist.length) h += '<div class="mu">기록이 없습니다.</div>';
+  c.hist.forEach(function(e){
+    var rl = {"NG":"불합격","SC":"특채","OK":"합격"}[e.res] || e.res, rc = e.res === "NG" ? "err" : e.res === "SC" ? "hot" : "ok";
+    var head = e.reason || "";
+    if (e.scope !== "품번") head = (e.desc || "") + "  " + head;
+    h += '<div class="h1"><span class="fa mono" style="font-size:12px">' + esc(e.d) + '</span> <b class="' + rc + '">' + rl + '</b> <span class="fa" style="font-size:12px">[' + esc(e.scope) + ']</span> ' + esc(head) +
+         ' <span class="fa" style="font-size:12px">' + esc(e.who) + '</span>' + (e.note ? '<div class="n">' + esc(e.note) + '</div>' : '') + '</div>';
+  });
+  document.getElementById("sheetIn").innerHTML = h;
+  document.getElementById("sheet").style.display = "block";
+  document.getElementById("sheetIn").scrollTop = 0;
+}
+function closeSheet(){ document.getElementById("sheet").style.display = "none"; }
+
+function tabPeople(){
+  var d = D();
+  var h = kpis() + '<div class="box"><h3>검사자별 판정<small>숫자 옆은 일평균</small></h3><table><tr><th>검사자</th><th>오늘/평소</th><th>어제</th><th>이번 주</th><th>지난주</th></tr>';
+  d.inspectors.forEach(function(x){
+    var tot = x.name === "합계";
+    h += '<tr' + (tot ? ' style="background:var(--head);font-weight:700"' : '') + '><td>' + esc(x.name) + '</td><td class="mono">' + x.today + '<span class="fa">/' + (x.pace||0).toFixed(1) + '</span></td><td class="mono mu">' + x.prev +
+         '</td><td class="mono">' + x.week + ' <span class="acc">' + x.week_avg.toFixed(1) + '</span></td><td class="mono mu">' + x.lastweek + ' <span class="acc">' + x.lastweek_avg.toFixed(1) + '</span></td></tr>';
+  });
+  h += '</table></div><div class="box"><h3>공수, 무지연, 적발<small>이번 주</small></h3><table><tr><th>검사자</th><th>공수</th><th>무지연</th><th>이달 적발</th></tr>';
+  d.inspectors.forEach(function(x){
+    h += '<tr><td>' + esc(x.name) + '</td><td class="mono">' + (x.week_mh||0).toFixed(1) + ' MH</td><td class="mono ' + (x.streak ? 'ok' : 'fa') + '">' + (x.streak ? x.streak + '일' : '-') + '</td><td class="mono" style="color:' + (x.ng_month ? 'var(--ng)' : 'var(--fa)') + '">' + x.ng_month + '</td></tr>';
+  });
+  return h + '</table></div>';
+}
+
+function tabNg(){
+  var d = D(), ng = d.ng;
+  var h = '<div class="box"><h3>불합격<small>검사 대상 기준</small></h3><table><tr><th></th><th>이번 주</th><th>지난주</th><th>이번 달</th><th>지난달</th></tr><tr><td>적발/판정</td>';
+  ["week","lastweek","month","lastmonth"].forEach(function(k){ h += '<td class="mono">' + ng[k].n + '/' + ng[k].total + '</td>'; });
+  h += '</tr><tr><td>불합격률</td>';
+  ["week","lastweek","month","lastmonth"].forEach(function(k){ h += '<td class="mono">' + (ng[k].rate == null ? '-' : ng[k].rate.toFixed(1) + '%') + '</td>'; });
+  h += '</tr></table></div><div class="box"><h3>최근 적발 내역</h3>';
+  if (!d.recent_ng.length) h += '<div class="mu">기록이 없습니다</div>';
+  d.recent_ng.forEach(function(x){
+    h += '<div class="h1"><span class="fa mono" style="font-size:12px">' + x.date + '</span> ' + esc(x.desc) + '<div class="n">' + esc(x.vendor) + '  ' +
+         (x.reason ? '<span class="tag t-ng">' + esc(x.reason) + '</span>' : '') + '  ' + esc(x.who || "") + '</div></div>';
+  });
+  h += '</div><div class="box"><h3>입고 건수<small>검사 대상</small></h3><table><tr>';
+  d.intake.forEach(function(c){ h += '<th>' + esc(c.label) + '</th>'; });
+  h += '</tr><tr>';
+  d.intake.forEach(function(c){ h += '<td class="mono">' + fmt(c.target) + '</td>'; });
+  return h + '</tr></table></div>';
+}
+
+function reload(){
+  var rf = document.getElementById("rf");
+  if (!KEY) { render(); return; }
+  rf.textContent = "…";
+  fetch(EXEC + "?f=json&k=" + encodeURIComponent(KEY), {cache: "no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      rf.textContent = "↻";
+      if (d && d.error) { document.getElementById("main").innerHTML = '<div class="empty">연결 키가 맞지 않습니다.<br>설치 링크로 다시 열어 주세요.</div>'; return; }
+      if (d) { DATA = d; try { localStorage.setItem("iqc_data", JSON.stringify(d)); } catch (e) {} }
+      render();
+    })
+    .catch(function(){ rf.textContent = "↻"; render(); var st = document.getElementById("stamp"); if (st) st.textContent += " (연결 안 됨)"; });
+}
+
+/* ---- 처음 설정: 설치 링크의 #k=... 를 이 핸드폰에만 저장하고 주소에서 지운다 ---- */
+(function(){
+  var m = location.hash.match(/k=([A-Za-z0-9_-]+)/);
+  if (m) { KEY = m[1]; try { localStorage.setItem("iqc_key", KEY); } catch (e) {} history.replaceState(null, "", location.pathname); }
+})();
+
+/* ---- PIN 잠금 ---- */
+var PIN = {buf: "", mode: "", first: ""};
+function sha(s){ return crypto.subtle.digest("SHA-256", new TextEncoder().encode("iqc|" + s)).then(function(b){ return Array.from(new Uint8Array(b)).map(function(x){ return x.toString(16).padStart(2, "0"); }).join(""); }); }
+function lockShow(mode){
+  PIN.mode = mode; PIN.buf = ""; PIN.first = "";
+  document.getElementById("lock").style.display = "flex";
+  document.getElementById("lockT").textContent = "수입검사";
+  document.getElementById("lockP").textContent = mode === "set" ? "앱을 열 때 쓸 숫자 4자리를 정해 주세요" : "숫자 4자리를 입력하세요";
+  document.getElementById("lockF").innerHTML = mode === "unlock" ? '<span onclick="pinReset()">PIN을 잊었어요</span>' : "";
+  document.getElementById("lockM").textContent = "";
+  dots();
+}
+function dots(){ var d = document.getElementById("dots").children; for (var i = 0; i < 4; i++) d[i].className = i < PIN.buf.length ? "on" : ""; }
+function pinKey(k){
+  if (k === "del") { PIN.buf = PIN.buf.slice(0, -1); dots(); return; }
+  if (PIN.buf.length >= 4) return;
+  PIN.buf += k; dots();
+  if (PIN.buf.length < 4) return;
+  var v = PIN.buf;
+  setTimeout(function(){
+    if (PIN.mode === "set") {
+      if (!PIN.first) { PIN.first = v; PIN.buf = ""; dots(); document.getElementById("lockP").textContent = "한 번 더 입력하세요"; return; }
+      if (PIN.first !== v) { PIN.first = ""; PIN.buf = ""; dots(); document.getElementById("lockM").textContent = "두 번 입력한 숫자가 다릅니다. 처음부터 다시 입력하세요"; document.getElementById("lockP").textContent = "앱을 열 때 쓸 숫자 4자리를 정해 주세요"; return; }
+      sha(v).then(function(h){ localStorage.setItem("iqc_pin", h); unlock(); });
+    } else {
+      sha(v).then(function(h){
+        if (h === localStorage.getItem("iqc_pin")) unlock();
+        else { PIN.buf = ""; dots(); document.getElementById("lockM").textContent = "숫자가 맞지 않습니다"; }
+      });
+    }
+  }, 120);
+}
+function pinReset(){
+  if (!confirm("PIN을 지우면 이 핸드폰에 저장된 연결 정보도 함께 지워집니다. 설치 링크로 다시 설정해야 합니다. 지울까요?")) return;
+  localStorage.removeItem("iqc_pin"); localStorage.removeItem("iqc_key"); localStorage.removeItem("iqc_data");
+  KEY = null; DATA = null; document.getElementById("lock").style.display = "none"; start();
+}
+function unlock(){ sessionStorage.setItem("iqc_open", "1"); document.getElementById("lock").style.display = "none"; render(); reload(); }
+(function(){
+  var p = "";
+  ["1","2","3","4","5","6","7","8","9","","0","del"].forEach(function(k){
+    p += k === "" ? "<span></span>" : '<b onclick="pinKey(\'' + k + '\')">' + (k === "del" ? "⌫" : k) + '</b>';
+  });
+  document.getElementById("pad").innerHTML = p;
+})();
+var hiddenAt = 0;
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (KEY && localStorage.getItem("iqc_pin") && hiddenAt && Date.now() - hiddenAt > 5 * 60000) { sessionStorage.removeItem("iqc_open"); lockShow("unlock"); }
+  else if (KEY && hiddenAt && Date.now() - hiddenAt > 60000) reload();
+});
+
+function start(){
+  if (!KEY) {
+    document.getElementById("main").innerHTML = '<div class="empty">아직 연결되지 않았습니다.<br>받은 설치 링크로 이 앱을 한 번 열어 주세요.</div>';
+    document.getElementById("cats").innerHTML = ""; document.getElementById("nav").innerHTML = "";
+    return;
+  }
+  if (!localStorage.getItem("iqc_pin")) { lockShow("set"); return; }
+  if (!sessionStorage.getItem("iqc_open")) { lockShow("unlock"); return; }
+  render(); reload();
+}
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }
+start();
+</script>
+</body>
+</html>
